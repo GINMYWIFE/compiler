@@ -1,0 +1,6 @@
+// E2: 类型 3（函数未定义）
+int main() {
+    int i = 1;
+    inc(i);
+    return 0;
+}

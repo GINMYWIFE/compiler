@@ -1,0 +1,1 @@
+int main(){float a[3];int n=getfarray(a);putfarray(n,a);return 0;}

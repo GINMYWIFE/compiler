@@ -1,0 +1,9 @@
+// 反例：调用后全局变量可能被改写，不能跨调用传播常量
+int g;
+int bump() { g = g + 1; return g; }
+int main() {
+    g = 10;
+    int k = g;
+    bump();
+    return k + g;
+}

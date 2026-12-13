@@ -1,0 +1,6 @@
+// 反例：addi rd, rs, 0 在 rd != rs 时是拷贝，不能删除
+int main() {
+    int x = 7;
+    int y = x + 0;
+    return y;
+}

@@ -1,0 +1,8 @@
+// E7: 类型 9（函数参数个数不匹配）
+int func(int i) {
+    return i;
+}
+int main() {
+    func(2, 3);
+    return 0;
+}

@@ -1,0 +1,6 @@
+// 4.5 T3：死代码删除（if(0) 的分支不可达）
+int main() {
+    int a;
+    if (0) a = 1; else a = 2;
+    return a;
+}

@@ -1,0 +1,6 @@
+// 4.5 T6：整数转单精度浮点
+int main() {
+    float pi = 3.0;
+    float c = 2 * pi;
+    return c;
+}

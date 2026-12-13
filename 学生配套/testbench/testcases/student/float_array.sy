@@ -1,0 +1,1 @@
+float sum(float a[][3],int n){int i=0,j;float s=0;while(i<n){j=0;while(j<3){s=s+a[i][j];j=j+1;}i=i+1;}return s;} int main(){float a[2][3]={{1.5},{2.5,3}};float x=sum(a,2);putfloat(x);putch(10);return 0;}

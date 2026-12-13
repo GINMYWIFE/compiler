@@ -1,0 +1,42 @@
+[
+  {
+    "name": "factorial",
+    "exit": 0
+  },
+  {
+    "name": "sum_array",
+    "exit": 0
+  },
+  {
+    "name": "max_min",
+    "exit": 0
+  },
+  {
+    "name": "getint_demo",
+    "exit": 0
+  },
+  {
+    "name": "float_array",
+    "exit": 0
+  },
+  {
+    "name": "short_circuit",
+    "exit": 0
+  },
+  {
+    "name": "global_zero",
+    "exit": 0
+  },
+  {
+    "name": "conversion",
+    "exit": 0
+  },
+  {
+    "name": "io_numbers",
+    "exit": 0
+  },
+  {
+    "name": "const_break",
+    "exit": 0
+  }
+]

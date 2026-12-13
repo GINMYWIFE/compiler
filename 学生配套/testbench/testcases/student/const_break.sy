@@ -1,0 +1,1 @@
+const int N=5;int main(){int i=0,s=0;while(i<N){i=i+1;if(i==2)continue;if(i==5)break;s=s+i;}putint(s);putch(10);return 0;}

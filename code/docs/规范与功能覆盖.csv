@@ -1,0 +1,11 @@
+编号,阶段,功能组,规范条款,正例路径,反例路径或不适用理由,预期结果,验证证据,状态
+F01,4.1,规范、工具、分工与接口,SysY2022 语言定义 V1；任务书 v2.5,code/cj/src 各模块接口一致,不适用（本项为规约整理）,Token/AST/类型符号/IR 接口统一,报告一第 3 节；任务书 §1.3,完成
+F02,4.2,词法、注释、字面量、位置及错误,词法：注释、标识符、整数（十进制/八进制/十六进制）、浮点（十进制/十六进制、指数）、运算符,tests/pku/lv1_1_comments.sy、lv1_3_int_oct.sy、lv1_4_int_hex.sy、tests/err/l1_invalid_char.sy,非法字符 ~；未终止注释,合法词法单元类别/字面量正确；非法输入报 Error type A,code/build/sysyc.exe --tokens；tests/err/l1,完成
+F03,4.3,优先级、结合性、AST与语法错误,语法：Exp/Cond 分离、else 结合、声明/函数/数组初始化,tests/pku/lv6_3_nested_if.sy、lv4_13_complex.sy、tests/err/l2_missing_bracket.sy、l3_missing_semicolon.sy,int x = ; ；缺 ] 或缺 ;,AST 正确；语法错误报 Error type B,code/build/sysyc.exe --ast；tests/err/l2、l3,完成
+F04,4.4-A,标量int/float、转换、常量与作用域,语义 1/2/13：未声明、重复声明、const；int/float 隐式转换,tests/pku/lv4_00_const.sy、lv4_05_var_init.sy、lv5_5_scope.sy、tests/err/e1_undef_var.sy、e3_redef_var.sy,j = i + 1；int i; int i;,正确诊断；合法程序正确执行,code/build/sysyc.exe --run；tests/err/e1、e3,完成
+F05,4.4-B,条件、循环、break/continue及短路副作用,语义 13：break/continue 不在循环内；短路求值,tests/pku/lv7_00_while.sy、lv7_07_break.sy、lv8_11_short_circuit.sy,循环外 break,短路时 tick 不被调用（输出 0）,code/build/sysyc.exe --run,完成
+F06,4.4-B,函数参数、返回、调用与递归,语义 3/4/5/6/9/10：未定义函数、重复定义、变量当函数、函数名引用、参数、返回,tests/pku/lv8_00_int_func.sy、lv8_07_recursion.sy、tests/err/e2_undef_func.sy、e6_void_return.sy、e7_arg_count.sy,inc(i)；func(2, 3)；void f(){return 1;},正确诊断；递归 fib(20)=6765,code/build/sysyc.exe --run；tests/err/e2、e6、e7,完成
+F07,4.4-C,多维数组、数组参数、下标与地址,语义 7/8：下标非整数、非数组使用下标,tests/pku/lv7_00_while.sy、tests/err/e5_float_index.sy,a[1.5] = 0,Error type 7: "1.5" is not an integer.,code/build/sysyc.exe --tac；tests/err/e5,完成
+F08,4.4-C,初始化、部分初始化及全局零初始化,全局变量默认零初始化；初始化列表补零；全局初始化须为常量表达式,tests/pku/lv8_09_globals.sy、lv4_13_complex.sy、tests/pku/lv1_0_main.sy,局部未初始化变量不自动清零,输出 0 10 11 1,code/build/sysyc.exe --run,完成
+F09,4.4-D,诊断、整合、IR约束与运行语义证据,错误格式 Error type <N> at Line <L>: <说明>；13 类诊断,code/tests/err 全部 10 个用例,编译失败时不输出 IR 或运行结果,与任务书附录 8.4 的期望格式一致,code/tools/errs.ps1；报告四第 4 节,完成
+F10,4.5,参数/栈帧跟踪与优化条件分析,4.5 共同分析；至少两项优化,tests/opt/t1_const_prop.sy、t2_const_prop2.sy、t5_loop_array.sy、t6_float.sy,反例 n1_redef.sy、n2_call_side_effect.sy、n3_copy_not_deletable.sy,优化前后行为一致,code/tools/run_opt_equiv.ps1（27/27）；code/docs/4.5共同分析.md,完成（后端未实现，RV64 未验证）

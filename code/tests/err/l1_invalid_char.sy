@@ -1,0 +1,6 @@
+// L1: 词法错误 A（非法字符）
+int main() {
+    int i = 1;
+    i = i ~ 2;
+    return 0;
+}

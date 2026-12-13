@@ -1,0 +1,26 @@
+[
+  {
+    "input": 0,
+    "expected": "12\n",
+    "actual": "12\r\n",
+    "passed": false
+  },
+  {
+    "input": 5,
+    "expected": "17\n",
+    "actual": "17\r\n",
+    "passed": false
+  },
+  {
+    "input": -5,
+    "expected": "7\n",
+    "actual": "7\r\n",
+    "passed": false
+  },
+  {
+    "input": 100,
+    "expected": "112\n",
+    "actual": "112\r\n",
+    "passed": false
+  }
+]

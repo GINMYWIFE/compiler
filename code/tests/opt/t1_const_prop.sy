@@ -1,0 +1,6 @@
+// 4.5 T1/T2：常量传播与常量折叠
+int main() {
+    int a = 3;
+    int b = a + 5;
+    return b;
+}

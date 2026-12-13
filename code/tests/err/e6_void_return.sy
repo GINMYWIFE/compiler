@@ -1,0 +1,5 @@
+// E6: 类型 10（return 类型不匹配）
+void f() {
+    return 1;
+}
+int main() { f(); return 0; }

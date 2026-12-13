@@ -1,0 +1,1 @@
+int count; int tick(){count=count+1;return 1;} int main(){count=0;if(0 && tick())count=99;if(1 || tick()){}putint(count);putch(10);return 0;}

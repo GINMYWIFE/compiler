@@ -1,0 +1,7 @@
+// 反例：a 在 b = a + 5 之前被重定义，不能把 a 当作 3 传播
+int main() {
+    int a = 3;
+    a = getint();
+    int b = a + 5;
+    return b;
+}

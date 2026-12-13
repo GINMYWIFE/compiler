@@ -1,0 +1,11 @@
+int f(int x) {
+    int y = x + 0;
+    int z = 3 * 4;
+    return y + z;
+}
+int main() {
+    int x = getint();
+    putint(f(x));
+    putch(10);
+    return 0;
+}

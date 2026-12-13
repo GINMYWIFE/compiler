@@ -1,0 +1,6 @@
+// E4: 类型 11（操作数类型不匹配）
+void f() { return; }
+int main() {
+    int x = f() + 1;
+    return x;
+}

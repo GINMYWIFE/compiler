@@ -1,0 +1,1 @@
+int main(){float f=3;int i=1.75;putfloat(f+2);putch(32);putint(i);putch(10);return 0;}
