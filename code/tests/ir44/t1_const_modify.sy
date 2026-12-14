@@ -1,0 +1,1 @@
+int main(){const int N=10;N=5;return 0;}

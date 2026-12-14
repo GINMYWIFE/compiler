@@ -1,7 +1,10 @@
-# Compare the SysY compiler against the C reference for the PKU sample programs.
-# ASCII only: Chinese paths are located by pattern search instead of literals.
+#将 SysY 编译器与 C reference实现进行比较，PKU提供的示例程序。
+#仅使用 ASCII 字符：通过模式搜索定位中文路径，而不是直接写入中文字符。
+
 $ErrorActionPreference = 'Continue'
 
+# 无论从哪个目录运行，都切到 code 目录（脚本所在 tools 的上一级）
+Set-Location (Split-Path -Parent $PSScriptRoot)
 $sylibH = (Get-ChildItem -Path .. -Recurse -Filter sylib.h | Select-Object -First 1).FullName
 $sylibC = (Get-ChildItem -Path .. -Recurse -Filter sylib-mini.c | Select-Object -First 1).FullName
 if (-not $sylibH -or -not $sylibC) { Write-Output 'sylib not found'; exit 1 }

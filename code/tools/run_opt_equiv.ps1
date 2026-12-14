@@ -1,5 +1,7 @@
 # Same-output regression: every sample must behave identically with and without --opt.
 $ErrorActionPreference = 'Continue'
+# 无论从哪个目录运行，都切到 code 目录（脚本所在 tools 的上一级）
+Set-Location (Split-Path -Parent $PSScriptRoot)
 $pass = 0; $fail = 0
 foreach ($f in ((Get-ChildItem tests\pku\*.sy) + (Get-ChildItem tests\opt\*.sy))) {
     $noOpt = ((.\build\sysyc.exe $f.FullName --run 2>&1 | Out-String) -replace "`r", '')

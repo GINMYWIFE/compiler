@@ -21,6 +21,11 @@ import std.collection.*
  *  - 语义错误：继续分析以尽可能多地报告独立错误，但只要有错误就不输出 IR、不执行程序。
  */
 
+/*
+Pos { line, col }：源位置（行号从 1 开始）
+Diag { code, pos, message }：code 为 "A"/"B" 或 "1"–"13"
+DiagBag：items + seen（用 render() 全文做 key 去重）
+*/
 public struct Pos {
     public let line: Int64
     public let col: Int64

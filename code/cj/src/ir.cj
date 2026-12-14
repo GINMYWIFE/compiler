@@ -20,16 +20,19 @@ public abstract class Operand {
     public func render(): String
 }
 
+//临时变量
 public class Temp <: Operand {
     public let id: Int64
     public init(id: Int64) {
         this.id = id
     }
+    //操作数转换成字符串
     public func render(): String {
         return "t${id}"
     }
 }
 
+//普通变量
 public class Var <: Operand {
     public let name: String
     public init(name: String) {
@@ -40,6 +43,7 @@ public class Var <: Operand {
     }
 }
 
+//整数常量
 public class IntConst <: Operand {
     public let value: Int64
     public init(value: Int64) {
@@ -50,6 +54,7 @@ public class IntConst <: Operand {
     }
 }
 
+//浮点常量
 public class FloatConst <: Operand {
     public let value: Float64
     public let text: String
@@ -62,6 +67,7 @@ public class FloatConst <: Operand {
     }
 }
 
+//运算符定义
 @Derive[Equatable]
 public enum TacOp {
     | Add
@@ -92,6 +98,7 @@ public enum TacOp {
     | FToI
 }
 
+//将枚举运算符转换成字符串，例如 Add 转换成 add
 public func tacOpName(op: TacOp): String {
     return match (op) {
         case TacOp.Add => "add"
@@ -123,11 +130,12 @@ public func tacOpName(op: TacOp): String {
     }
 }
 
+//Instr 是所有中间代码指令的抽象父类，不同的指令通过继承 Instr 实现
 public abstract class Instr {
     public func render(): String
 }
 
-// dst = op a b
+// dst = op a b 二元运算
 public class BinInstr <: Instr {
     public let op: TacOp
     public let dst: Operand
@@ -144,7 +152,7 @@ public class BinInstr <: Instr {
     }
 }
 
-// dst = op a
+// dst = op a 一元运算
 public class UnInstr <: Instr {
     public let op: TacOp
     public let dst: Operand
@@ -159,7 +167,7 @@ public class UnInstr <: Instr {
     }
 }
 
-// dst = src
+// dst = src 赋值 a = b
 public class CopyInstr <: Instr {
     public let dst: Operand
     public let src: Operand
@@ -172,7 +180,7 @@ public class CopyInstr <: Instr {
     }
 }
 
-// dst = &src  （取地址）
+// dst = &src  获取变量地址 t1 = addr a
 public class AddrOfInstr <: Instr {
     public let dst: Operand
     public let src: Operand
@@ -185,7 +193,7 @@ public class AddrOfInstr <: Instr {
     }
 }
 
-// dst = *src  （按地址读取）
+// dst = *src  （按地址读取）t2 = load t1
 public class LoadInstr <: Instr {
     public let dst: Operand
     public let src: Operand
@@ -198,7 +206,7 @@ public class LoadInstr <: Instr {
     }
 }
 
-// *dst = src  （按地址写入）
+// *dst = src  （按地址写入）store 10, t1
 public class StoreInstr <: Instr {
     public let dst: Operand
     public let src: Operand
@@ -211,7 +219,8 @@ public class StoreInstr <: Instr {
     }
 }
 
-// goto label
+// 跳转指令
+//无条件跳转
 public class GotoInstr <: Instr {
     public let label: Int64
     public init(label: Int64) {
@@ -248,7 +257,7 @@ public class BranchNonZeroInstr <: Instr {
     }
 }
 
-// 在栈帧中为数组分配 size 字节：dst 绑定为首元素地址
+// 为数组分配指定字节数的空间
 public class AllocInstr <: Instr {
     public let dst: Operand
     public let size: Int64
@@ -285,7 +294,7 @@ public class ParamInstr <: Instr {
     }
 }
 
-// call f, n   （dst 可为 None，表示无返回值）
+// call f, n   （dst 可为 None，表示无返回值）执行函数调用
 public class CallInstr <: Instr {
     public let dst: Option<Operand>
     public let callee: String
@@ -304,7 +313,7 @@ public class CallInstr <: Instr {
     }
 }
 
-// return x  /  return
+// return x  /  return 函数返回
 public class RetInstr <: Instr {
     public let value: Option<Operand>
     public init(value: Option<Operand>) {
@@ -340,9 +349,10 @@ public class CommentInstr <: Instr {
     }
 }
 
+//基本块（只有一个入口、内部顺序执行的连续指令序列）
 public class BasicBlock {
-    public let label: Int64
-    public let instrs: ArrayList<Instr>
+    public let label: Int64 //基本块标号
+    public let instrs: ArrayList<Instr> //基本块内部的指令列表
     public init(label: Int64) {
         this.label = label
         this.instrs = ArrayList<Instr>()
@@ -351,11 +361,13 @@ public class BasicBlock {
         if (instrs.size == 0) {
             return false
         }
+        //如果最后一条指令是跳转或者 return，基本块已经终止
         let last = instrs[instrs.size - 1]
         return last is GotoInstr || last is BranchZeroInstr || last is RetInstr
     }
 }
 
+//保存函数参数信息
 public class ParamInfo {
     public let name: String
     public let ty: Type
@@ -367,17 +379,19 @@ public class ParamInfo {
     }
 }
 
+//函数过程
 public class Proc {
     public let name: String
-    public let retType: BaseType
-    public let params: ArrayList<ParamInfo>
-    public let blocks: ArrayList<BasicBlock>
+    public let retType: BaseType //返回类型
+    public let params: ArrayList<ParamInfo> //参数列表
+    public let blocks: ArrayList<BasicBlock> //基本快列表
     public init(name: String, retType: BaseType, params: ArrayList<ParamInfo>, blocks: ArrayList<BasicBlock>) {
         this.name = name
         this.retType = retType
         this.params = params
         this.blocks = blocks
     }
+    //使用 StringBuilder 将函数信息、基本块标号和指令拼接起来->三地址码文本
     public func render(): String {
         let sb = StringBuilder()
         let retName = baseTypeName(retType)
@@ -400,13 +414,15 @@ public class Proc {
     }
 }
 
+//整个中间代码程序
 public class TacProgram {
-    public let procs: ArrayList<Proc>
-    public let globals: ArrayList<GlobalVar>
+    public let procs: ArrayList<Proc> //所有函数过程
+    public let globals: ArrayList<GlobalVar> //所有全局变量
     public init(procs: ArrayList<Proc>, globals: ArrayList<GlobalVar>) {
         this.procs = procs
         this.globals = globals
     }
+    //把全局变量和所有函数的中间代码拼接起来
     public func render(): String {
         let sb = StringBuilder()
         for (g in globals) {
@@ -440,6 +456,7 @@ public class GlobalVar {
         this.isConst = isConst
         this.initData = initData
     }
+    //计算数组元素总数
     public func totalCount(): Int64 {
         var n: Int64 = 1
         for (d in dims) {
@@ -447,6 +464,7 @@ public class GlobalVar {
         }
         return n
     }
+    //将全局变量转换成中间代码文本
     public func render(): String {
         let sb = StringBuilder()
         sb.append("global ")

@@ -1,6 +1,8 @@
 # Regression for the ten public student testcases (expected stdout + exit code).
 # Arguments (`.in` file, `.out` file) are fed exactly as the testbench expects.
 $ErrorActionPreference = 'Continue'
+# 无论从哪个目录运行，都切到 code 目录（脚本所在 tools 的上一级）
+Set-Location (Split-Path -Parent $PSScriptRoot)
 $dir = (Get-ChildItem -Path .. -Recurse -Directory -Filter student | Where-Object { $_.Parent.Name -eq 'testcases' } | Select-Object -First 1).FullName
 $cases = @('factorial', 'sum_array', 'max_min', 'getint_demo', 'float_array', 'short_circuit', 'global_zero', 'conversion', 'io_numbers', 'const_break')
 $pass = 0

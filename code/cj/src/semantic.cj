@@ -5,9 +5,8 @@ import std.deriving.*
 
 /*
  * 语义分析。
- *
- * 职责：
- *  - 建立全局与局部作用域符号表（变量、常量、函数）；
+ *  符号表用于记录程序中变量、常量和函数的信息，
+    方便编译器检查变量是否声明、是否重复定义，以及函数调用是否合法。
  *  - 检查重复定义、未声明使用、常量可赋值性、函数参数个数与类型；
  *  - 检查 break/continue 只能在循环内、return 与函数返回类型匹配、void 函数值的使用；
  *  - 检查数组下标个数、非数组下标、数组维度的常量性；
@@ -18,14 +17,15 @@ import std.deriving.*
 
 @Derive[Equatable]
 public enum TypeInfo {
-    | Void
-    | ScalarI
-    | ScalarF
+    | Void     //空
+    | ScalarI  //int
+    | ScalarF  //float
     // 数组（含指针形参）：base 为元素基础类型
     | ArrayI
     | ArrayF
 }
 
+//获取类型名称
 public func typeInfoName(t: TypeInfo): String {
     return match (t) {
         case TypeInfo.Void => "void"
@@ -36,6 +36,7 @@ public func typeInfoName(t: TypeInfo): String {
     }
 }
 
+//获取基础类型
 public func typeInfoBase(t: TypeInfo): BaseType {
     return match (t) {
         case TypeInfo.Void => BaseType.Void
@@ -46,23 +47,27 @@ public func typeInfoBase(t: TypeInfo): BaseType {
     }
 }
 
+//判断是否为数组
 public func typeInfoIsArray(t: TypeInfo): Bool {
     return t == TypeInfo.ArrayI || t == TypeInfo.ArrayF
 }
 
+//判断是否为浮点类型。
 public func typeInfoIsFloat(t: TypeInfo): Bool {
     return t == TypeInfo.ScalarF || t == TypeInfo.ArrayF
 }
 
+//根据基础类型生成标量类型。
 public func scalarOf(base: BaseType): TypeInfo {
     return if (base == BaseType.Float) { TypeInfo.ScalarF } else { TypeInfo.ScalarI }
 }
 
+//根据基础类型生成数组类型。
 public func arrayOf(base: BaseType): TypeInfo {
     return if (base == BaseType.Float) { TypeInfo.ArrayF } else { TypeInfo.ArrayI }
 }
 
-// 符号种类
+// 符号种类（变量、常量、函数）
 @Derive[Equatable]
 public enum SymbolKind {
     | Variable
@@ -74,7 +79,7 @@ public class Symbol {
     public let name: String
     public let kind: SymbolKind
     public let ty: TypeInfo
-    // 变量/常量的类型（含维度），函数的返回类型
+    // 完整声明类型，包括数组维度
     public let declType: Type
     public let pos: Pos
     // 常量值（仅常量）
@@ -102,6 +107,7 @@ public class Symbol {
     }
 }
 
+//作用域管理
 public class Scope {
     public let parent: Option<Scope>
     private let table: HashMap<String, Symbol>
@@ -113,7 +119,8 @@ public class Scope {
     public func local(name: String): Option<Symbol> {
         return table.get(name)
     }
-    // 逐层向外查找
+    // 先查当前作用域，如果没有，就递归查找父作用域
+    //程序存在全局变量和局部变量，需要支持嵌套作用域以及变量的逐层查找
     public func resolve(name: String): Option<Symbol> {
         let here = table.get(name)
         match (here) {
@@ -125,6 +132,7 @@ public class Scope {
                 }
         }
     }
+    //如果当前作用域已经存在同名符号，就返回 false，否则插入符号并返回 true。
     public func define(sym: Symbol): Bool {
         if (table.contains(sym.name)) {
             return false
@@ -140,12 +148,12 @@ public class Scope {
 
 // 语义分析结果：记录每个 LVal/表达式节点的静态类型，供 IR 生成使用
 public class Analyzer {
-    private let diags: DiagBag
-    private let globalScope: Scope
-    public let consts: ConstEval
-    private var scope: Scope
-    private var loopDepth: Int64 = 0
-    private var currentRet: BaseType = BaseType.Int
+    private let diags: DiagBag  //语义错误信息
+    private let globalScope: Scope  //全局作用域
+    public let consts: ConstEval    //常量表达式计算器
+    private var scope: Scope        //当前作用域
+    private var loopDepth: Int64 = 0  //记录当前循环嵌套深度
+    private var currentRet: BaseType = BaseType.Int  //记录当前函数的返回类型
     private var currentFuncName: String = ""
 
     public init(diags: DiagBag) {
@@ -156,6 +164,8 @@ public class Analyzer {
         defineBuiltins()
     }
 
+    //预先登记内置函数
+    //程序调用 getint()、putint() 时，就可以直接在符号表中找到它们
     private func defineBuiltins(): Unit {
         builtin("getint", TypeInfo.ScalarI, Type.scalar(BaseType.Int), [])
         builtin("getch", TypeInfo.ScalarI, Type.scalar(BaseType.Int), [])
@@ -179,14 +189,14 @@ public class Analyzer {
     }
 
     public func analyze(unit: CompUnit): Unit {
-        // 第一遍：收集全局函数与全局变量名（允许函数先调用后定义）
+        //第一遍收集全局函数和变量信息，第二遍检查具体声明和函数体，解决函数先使用后定义的问题
         for (item in unit.items) {
             match (item) {
-                case fd: FuncDef =>
+                case fd: FuncDef => //登记函数
                     if (!globalScope.define(Symbol.function(fd.name, funcRetInfo(fd.retType), Type.scalar(fd.retType), fd.pos, ArrayList<ParamInfo>()))) {
                         diags.sem(4, fd.pos, "redefined function \"${fd.name}\".")
                     }
-                case vd: VarDeclNode =>
+                case vd: VarDeclNode =>  //检查全局变量重定义
                     for (d in vd.decl.defs) {
                         if (globalScope.local(d.name).isSome()) {
                             diags.sem(2, d.pos, "redefined variable \"${d.name}\".")
@@ -213,12 +223,11 @@ public class Analyzer {
         }
     }
 
-    // ---------------- 全局与局部声明 ----------------
-
     private func checkGlobalDecl(decl: VarDecl): Unit {
         checkDecl(decl, true)
     }
 
+    //检查变量和常量声明
     private func checkDecl(decl: VarDecl, isGlobal: Bool): Unit {
         for (d in decl.defs) {
             let dims = evalDims(d.dimExprs)
@@ -264,10 +273,11 @@ public class Analyzer {
         }
     }
 
+   //计算数组维度
     private func evalDims(dimExprs: ArrayList<Expr>): ArrayList<Int64> {
         let dims = ArrayList<Int64>()
         for (e in dimExprs) {
-            let v = consts.eval(e)
+            let v = consts.eval(e) //计算数组维度表达式的常量值
             match (v) {
                 case Some(ConstVal.IntVal(i)) =>
                     if (i <= 0) {
@@ -286,7 +296,8 @@ public class Analyzer {
         }
         return dims
     }
-
+    
+    //递归检查数组初始化列表
     private func checkInitList(li: ListInit, base: BaseType, dims: ArrayList<Int64>, isGlobal: Bool): Unit {
         for (it in li.items) {
             match (it) {
@@ -297,8 +308,13 @@ public class Analyzer {
         }
     }
 
-    // ---------------- 函数 ----------------
-
+    // 函数检查
+    //1. 设置当前函数返回类型。
+    //2. 创建函数局部作用域。
+    //3. 登记函数形参。
+    //4. 更新全局符号表中的函数参数信息。
+    //5. 检查函数体。
+    //6. 恢复全局作用域。
     private func checkFunc(fd: FuncDef): Unit {
         currentRet = fd.retType
         currentFuncName = fd.name
@@ -341,8 +357,8 @@ public class Analyzer {
         consts.popScope()
     }
 
-    // ---------------- 语句 ----------------
-
+    //语句检查
+    // 通过 match 判断语句类型，然后分别检查。
     private func checkBlock(b: BlockStmt): Unit {
         scope = Scope(Some(scope))
         for (item in b.items) {
@@ -392,6 +408,7 @@ public class Analyzer {
                 loopDepth = loopDepth - 1
             case br: BreakStmt =>
                 if (loopDepth == 0) {
+                    //如果循环深度为 0，说明当前不在循环中，使用 break 就会报错。
                     diags.sem(13, br.pos, "break statement outside of loop.")
                 }
             case co: ContinueStmt =>
@@ -436,8 +453,8 @@ public class Analyzer {
         }
     }
 
-    // ---------------- 表达式 ----------------
-
+    // 表达式检查
+    //检查变量引用
     private func checkLVal(lv: LValExpr): TypeInfo {
         let sym = scope.resolve(lv.name)
         match (sym) {
@@ -474,6 +491,7 @@ public class Analyzer {
         }
     }
 
+    //检查表达式并计算表达式类型
     public func checkExpr(e: Expr): TypeInfo {
         let t = match (e) {
             case i: IntLit => TypeInfo.ScalarI
@@ -515,7 +533,12 @@ public class Analyzer {
         e.semType = t
         return t
     }
-
+    
+    //函数调用检查
+    //1. 函数是否已经声明。
+    //2. 调用对象是否真的是函数。
+    //3. 实际参数数量是否正确。
+    //4. 实际参数类型是否匹配。
     private func checkCall(c: CallExpr): TypeInfo {
         let argTypes = ArrayList<TypeInfo>()
         for (a in c.args) {
@@ -556,6 +579,7 @@ public class Analyzer {
     }
 }
 
+//将运算符枚举转换成字符串 BinOp.Add => "+"（用于诊断信息）
 public func binOpText(op: BinOp): String {
     return match (op) {
         case BinOp.Add => "+"

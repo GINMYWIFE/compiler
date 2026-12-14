@@ -1,0 +1,1 @@
+int main(){float a=1.0;float b=a*2;return b;}
